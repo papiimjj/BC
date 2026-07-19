@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f0f0f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BF Coach">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>BasicFit Coach — 187cm / 92kg</title>
+<style>
+:root{--g:#4caf50;--o:#ff9800;--r:#f44336;--b:#2196f3;--p:#9c27b0;--bg1:#1a1a1a;--bg2:#252525;}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{background:#0f0f0f;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;height:100%;}
+#app{max-width:480px;margin:0 auto;height:100vh;display:flex;flex-direction:column;}
+
+/* TAB BAR */
+.tabbar{display:flex;gap:4px;padding:8px;background:#0f0f0f;flex-shrink:0;border-bottom:1px solid #333;}
+.tab{flex:1;text-align:center;padding:12px 2px;border-radius:12px;background:var(--bg1);color:#888;font-size:12px;font-weight:700;border:none;cursor:pointer;transition:.2s;}
+.tab.active{background:var(--o);color:#000;}
+
+/* PANELS */
+.panels{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;position:relative;}
+.panel{position:absolute;top:0;left:0;right:0;min-height:100%;padding:14px;display:none;opacity:0;transition:opacity .2s;}
+.panel.active{display:block;opacity:1;position:relative;}
+
+/* CARDS */
+.card{background:var(--bg1);border-radius:16px;padding:16px;margin-bottom:14px;border:1px solid #2a2a2a;}
+.card h3{font-size:16px;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+.badge{font-size:11px;padding:4px 10px;border-radius:20px;background:#333;color:#fff;font-weight:700;}
+.row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #2a2a2a;font-size:14px;}
+.row:last-child{border:none;}
+.muted{color:#888;font-size:13px;}
+
+/* INPUTS */
+input,select,textarea{background:#1f1f1f;border:1px solid #333;color:#fff;padding:12px 14px;border-radius:12px;width:100%;font-size:15px;margin-top:6px;-webkit-appearance:none;}
+.btn{background:var(--o);color:#000;border:none;padding:14px;border-radius:14px;font-weight:800;width:100%;font-size:15px;cursor:pointer;margin-top:12px;}
+.btn.g{background:var(--g);}
+.btn.r{background:var(--r);color:#fff;}
+.btn.b{background:var(--b);color:#fff;}
+
+/* CHECKBOXES */
+.check{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid #2a2a2a;}
+.check input{width:22px;height:22px;min-width:22px;accent-color:var(--g);margin-top:2px;}
+.check label{flex:1;font-size:14px;line-height:1.4;}
+.check small{display:block;color:#888;font-size:12px;margin-top:2px;}
+
+/* GRIDS */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+.stat{text-align:center;padding:14px;background:var(--bg2);border-radius:14px;}
+.stat .val{font-size:24px;font-weight:900;}
+.stat .lbl{font-size:11px;color:#888;margin-top:4px;text-transform:uppercase;letter-spacing:.5px;}
+.progress{height:10px;background:#333;border-radius:5px;overflow:hidden;margin-top:8px;}
+.progress>div{height:100%;background:var(--g);border-radius:5px;transition:width .5s;}
+
+/* MEALS & SWAPS */
+.meal{padding:12px;background:#1f1f1f;border-radius:12px;margin-bottom:10px;}
+.meal b{font-size:14px;}
+.meal p{font-size:13px;color:#888;margin-top:4px;line-height:1.4;}
+.food-swap{padding:12px;border-radius:12px;background:#1a1a1a;margin-bottom:10px;border-left:4px solid var(--r);}
+.food-swap.ok{border-left-color:var(--g);}
+.food-swap b{font-size:14px;}
+.food-swap p{font-size:13px;color:#888;margin-top:4px;line-height:1.4;}
+
+/* TIMER */
+.timer{font-size:42px;font-weight:900;text-align:center;padding:24px 10px;font-variant-numeric:tabular-nums;letter-spacing:2px;}
+.timer-controls{display:flex;gap:10px;justify-content:center;margin-top:10px;}
+.timer-controls .btn{width:auto;flex:1;max-width:120px;padding:12px 8px;font-size:14px;}
+
+/* LOGS */
+.log-entry{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#1f1f1f;border-radius:10px;margin-bottom:8px;font-size:14px;}
+.delete-log{color:var(--r);background:none;border:none;font-size:20px;cursor:pointer;padding:4px 8px;}
+.empty-state{text-align:center;padding:30px 20px;color:#888;font-size:14px;}
+#notes{resize:vertical;min-height:120px;line-height:1.5;}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ===== TAB BAR ===== -->
+<div class="tabbar">
+  <button class="tab active" data-tab="0">Profil</button>
+  <button class="tab" data-tab="1">Seances</button>
+  <button class="tab" data-tab="2">Nutrition</button>
+  <button class="tab" data-tab="3">Tracker</button>
+</div>
+
+<!-- ===== PANELS ===== -->
+<div class="panels">
+
+<!-- PANEL 0: PROFIL -->
+<div class="panel active" data-panel="0">
+  <div class="card">
+    <h3>Mon Profil</h3>
+    <div class="grid3">
+      <div class="stat"><div class="val" id="disp-h">187</div><div class="lbl">cm</div></div>
+      <div class="stat"><div class="val" id="disp-w">92.0</div><div class="lbl">kg</div></div>
+      <div class="stat"><div class="val" id="disp-bmi">26.3</div><div class="lbl">IMC</div></div>
+    </div>
+    <div style="margin-top:14px">
+      <label class="muted">Poids actuel (kg)</label>
+      <input type="number" step="0.1" id="curr-w" value="92">
+    </div>
+    <div style="margin-top:10px">
+      <label class="muted">Objectif poids (kg)</label>
+      <input type="number" step="0.1" id="goal-w" value="81">
+    </div>
+    <div class="progress"><div id="prog-bar" style="width:0%"></div></div>
+    <p class="muted" style="margin-top:8px;font-size:13px" id="prog-txt">Reste a perdre : 11.0 kg</p>
+  </div>
+
+  <div class="card">
+    <h3>Macros Quotidiennes</h3>
+    <div class="grid3">
+      <div class="stat"><div class="val" style="color:var(--g)">185g</div><div class="lbl">Proteines</div></div>
+      <div class="stat"><div class="val" style="color:var(--o)">190g</div><div class="lbl">Glucides</div></div>
+      <div class="stat"><div class="val" style="color:var(--b)">78g</div><div class="lbl">Lipides</div></div>
+    </div>
+    <p class="muted" style="margin-top:12px;font-size:14px">Calories cible : <b style="color:#fff">~2 050 kcal</b> (deficit -500)</p>
+  </div>
+
+  <div class="card">
+    <h3>Planning Hebdo (3x)</h3>
+    <div class="row"><span>Lundi</span><span class="badge" style="background:var(--o);color:#000">Jour 1 - Haut</span></div>
+    <div class="row"><span>Mercredi</span><span class="badge" style="background:var(--r)">Jour 2 - Bas</span></div>
+    <div class="row"><span>Vendredi</span><span class="badge" style="background:var(--b)">Jour 3 - Full + HIIT</span></div>
+    <div class="row"><span>Mar/Jeu/Sam/Dim</span><span class="badge">Repos / Marche</span></div>
+  </div>
+
+  <div class="card">
+    <h3>Regles d'Or</h3>
+    <div class="row"><span>Dernieres reps difficiles</span><span class="badge" style="background:var(--g);color:#000">RPE 8/10</span></div>
+    <div class="row"><span>Progression hebdo</span><span class="badge">+2,5 kg ou +1 rep</span></div>
+    <div class="row"><span>Cardio finisher</span><span class="badge">Min 15 min post-muscu</span></div>
+    <div class="row"><span>Marche quotidienne</span><span class="badge" style="background:var(--b)">10 000 pas</span></div>
+    <div class="row"><span>Hydratation</span><span class="badge" style="background:var(--b)">2,5-3 L/jour</span></div>
+    <div class="row"><span>Sommeil</span><span class="badge">7-8h</span></div>
+  </div>
+</div>
+
+<!-- PANEL 1: SEANCES -->
+<div class="panel" data-panel="1">
+  <div class="card">
+    <h3>Jour 1 - Haut du Corps</h3>
+    <div class="check"><input type="checkbox" id="j1-1"><label>Echauffement rameur<small>5 min leger</small></label></div>
+    <div class="check"><input type="checkbox" id="j1-2"><label>Chest Press<small>4 x 10-12 - pectoraux</small></label></div>
+    <div class="check"><input type="checkbox" id="j1-3"><label>Lat Pulldown (prise large)<small>4 x 10-12 - dos</small></label></div>
+    <div class="check"><input type="checkbox" id="j1-4"><label>Shoulder Press<small>3 x 10 - epaules</small></label></div>
+    <div class="check"><input type="checkbox" id="j1-5"><label>Rowing Machine<small>3 x 12 - dos</small></label></div>
+    <div class="check"><input type="checkbox" id="j1-6"><label>Pec Deck<small>3 x 12-15 - pectoraux internes</small></label></div>
+    <div class="check"><input type="checkbox" id="j1-7"><label>Face Pull / Rear Delt<small>3 x 15 - posture</small></label></div>
+    <div class="check"><input type="checkbox" id="j1-8"><label>Planche (abs)<small>3 x 30-45 sec</small></label></div>
+    <div class="check"><input type="checkbox" id="j1-9"><label>Cardio finisher velo/elliptique<small>20 min modere (120-130 bpm)</small></label></div>
+    <button class="btn" id="reset-j1">Reinitialiser Jour 1</button>
+  </div>
+
+  <div class="card">
+    <h3>Jour 2 - Bas du Corps</h3>
+    <div class="check"><input type="checkbox" id="j2-1"><label>Leg Press<small>4 x 12 - pieds hauts & ecartes</small></label></div>
+    <div class="check"><input type="checkbox" id="j2-2"><label>Leg Extension<small>3 x 12 - controle descente</small></label></div>
+    <div class="check"><input type="checkbox" id="j2-3"><label>Leg Curl<small>3 x 12 - ischio-jambiers</small></label></div>
+    <div class="check"><input type="checkbox" id="j2-4"><label>Smith Squat<small>3 x 10 - profond si OK</small></label></div>
+    <div class="check"><input type="checkbox" id="j2-5"><label>Calf Raise<small>4 x 15 - pleine amplitude</small></label></div>
+    <div class="check"><input type="checkbox" id="j2-6"><label>Hip Thrust Smith<small>3 x 12 - fessiers</small></label></div>
+    <div class="check"><input type="checkbox" id="j2-7"><label>Russian Twist<small>3 x 20 - obliques</small></label></div>
+    <div class="check"><input type="checkbox" id="j2-8"><label>Cardio finisher tapis incline<small>15-20 min, 12-15% inclinaison</small></label></div>
+    <button class="btn" id="reset-j2">Reinitialiser Jour 2</button>
+  </div>
+
+  <div class="card">
+    <h3>Jour 3 - Full Body + HIIT</h3>
+    <div class="check"><input type="checkbox" id="j3-1"><label>HIIT Velo<small>10 cycles : 30s sprint / 1min lent</small></label></div>
+    <div class="check"><input type="checkbox" id="j3-2"><label>Chest Press<small>3 x 12 - leger, controle</small></label></div>
+    <div class="check"><input type="checkbox" id="j3-3"><label>Rowing Machine<small>3 x 12 - dos complet</small></label></div>
+    <div class="check"><input type="checkbox" id="j3-4"><label>Leg Press<small>3 x 12 - mi-largeur</small></label></div>
+    <div class="check"><input type="checkbox" id="j3-5"><label>Shoulder Press<small>3 x 10 - strict</small></label></div>
+    <div class="check"><input type="checkbox" id="j3-6"><label>Crunch Machine<small>3 x 15 - expire en montant</small></label></div>
+    <div class="check"><input type="checkbox" id="j3-7"><label>Leg Raise<small>3 x 12 - abdos inferieurs</small></label></div>
+    <button class="btn" id="reset-j3">Reinitialiser Jour 3</button>
+  </div>
+
+  <div class="card">
+    <h3>Minuteur HIIT</h3>
+    <div class="timer" id="hiit-timer">00:00</div>
+    <div class="timer-controls">
+      <button class="btn g" id="hiit-start">START</button>
+      <button class="btn r" id="hiit-stop">STOP</button>
+      <button class="btn b" id="hiit-reset">RESET</button>
+    </div>
+    <p class="muted" style="text-align:center;margin-top:12px;font-size:13px" id="hiit-phase">Appuie sur START pour lancer</p>
+  </div>
+
+  <div class="card">
+    <h3>Option 4 Seances / Semaine</h3>
+    <div class="row"><span>Lundi</span><span class="badge" style="background:var(--o);color:#000">Haut du corps</span></div>
+    <div class="row"><span>Mardi</span><span class="badge" style="background:var(--r)">Bas du corps</span></div>
+    <div class="row"><span>Mercredi</span><span class="badge">Repos</span></div>
+    <div class="row"><span>Jeudi</span><span class="badge" style="background:var(--o);color:#000">Haut du corps</span></div>
+    <div class="row"><span>Vendredi</span><span class="badge" style="background:var(--r)">Bas du corps</span></div>
+    <div class="row"><span>Samedi / Dimanche</span><span class="badge">Repos</span></div>
+    <p class="muted" style="margin-top:10px;font-size:13px">A envisager apres 3 semaines si recuperation OK.</p>
+  </div>
+</div>
+
+<!-- PANEL 2: NUTRITION -->
+<div class="panel" data-panel="2">
+  <div class="card">
+    <h3>Journee Type Complete</h3>
+    <div class="meal"><b>Petit-dejeuner</b><p>3 oeufs brouilles + 1 roti au ble complet (chapati) + the vert sans sucre</p></div>
+    <div class="meal"><b>Collation</b><p>Skyr 0% (200g) ou dahi maigre + 10 amandes</p></div>
+    <div class="meal"><b>Dejeuner</b><p>Poulet tandoori grille (200g) + daal (bol moyen) + riz basmati (80g cuit) + salade</p></div>
+    <div class="meal"><b>Pre-workout</b><p>1 banane + cafe noir</p></div>
+    <div class="meal"><b>Post-workout</b><p>Whey (30g dans l'eau) ou skyr nature</p></div>
+    <div class="meal"><b>Diner</b><p>Poisson grille ou kebab au four + 1 chapati + legumes (bhindi, palak, baingan)</p></div>
+    <div class="meal"><b>Soir</b><p>The vert ou kashmiri chai sans sucre</p></div>
+  </div>
+
+  <div class="card">
+    <h3>Guide Substitutions (Cuisine Pakistanaise)</h3>
+    <div class="food-swap"><b>Naan au beurre / Paratha</b><p>-> <b>Roti au ble complet</b> (1-2/jour max, sans ghee)</p></div>
+    <div class="food-swap"><b>Riz blanc a volonte</b><p>-> <b>Riz basmati</b> (80-100g cuit) ou <b>cauliflower rice</b></p></div>
+    <div class="food-swap"><b>Poulet karahi a l'huile</b><p>-> <b>Poulet tandoori grille</b> (sans huile, enleve la peau)</p></div>
+    <div class="food-swap"><b>Fritures (pakora, samosa)</b><p>-> <b>Shami kebab au four</b>, <b>grilled seekh</b>, ou air fryer (1x/semaine max)</p></div>
+    <div class="food-swap"><b>Daal avec beaucoup d'huile/ghee</b><p>-> <b>Daal</b> cuit avec 1 cuillere d'huile d'olive</p></div>
+    <div class="food-swap"><b>Lassi sucre / Chai masala sucre</b><p>-> <b>Lassi nature sans sucre</b> / <b>The vert</b> / <b>Kashmiri chai sans sucre</b></p></div>
+    <div class="food-swap"><b>Gulab jamun, jalebi, barfi</b><p>-> <b>Fruit frais</b> (pasteque, mangue) - 1 fruit/jour max en seche</p></div>
+    <div class="food-swap"><b>Biriyani grasse</b><p>-> <b>Biriyani maison</b>, viande maigre, riz controle, huil divisee par 2</p></div>
+    <div class="food-swap ok"><b>A privilegier</b><p>Poulet tandoori, poisson grille (machli), shami kebab, haleem maigre, chana (pois chiches), daal, yaourt nature (dahi), legumes tawa-fry (peu d'huile)</p></div>
+  </div>
+
+  <div class="card">
+    <h3>Compteur d'Eau</h3>
+    <div class="grid2">
+      <div class="stat"><div class="val" id="water-cnt">0</div><div class="lbl">Verres (250ml)</div></div>
+      <div class="stat"><div class="val" id="water-total">0.0L</div><div class="lbl">Total bu</div></div>
+    </div>
+    <button class="btn g" id="btn-water">+1 Verre d'eau</button>
+    <button class="btn r" id="btn-water-reset" style="margin-top:8px">Reset</button>
+    <p class="muted" style="margin-top:10px;font-size:13px">Objectif : <b>10-12 verres/jour</b> (2,5-3L). Bois avant, pendant et apres chaque seance.</p>
+  </div>
+</div>
+
+<!-- PANEL 3: TRACKER -->
+<div class="panel" data-panel="3">
+  <div class="card">
+    <h3>Ajouter une Pese</h3>
+    <div class="grid2">
+      <div>
+        <label class="muted">Date</label>
+        <input type="date" id="log-date">
+      </div>
+      <div>
+        <label class="muted">Poids (kg)</label>
+        <input type="number" step="0.1" id="log-weight" placeholder="ex: 90.5">
+      </div>
+    </div>
+    <button class="btn g" id="btn-add-log">Ajouter au suivi</button>
+  </div>
+
+  <div class="card">
+    <h3>Historique des Pesees</h3>
+    <div id="log-list">
+      <div class="empty-state">Aucune entree pour l'instant.<br>Commence des aujourd'hui !</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Ta Progression</h3>
+    <div class="row"><span>Poids de depart</span><b>92.0 kg</b></div>
+    <div class="row"><span>Objectif final</span><b id="tracker-goal">81.0 kg</b></div>
+    <div class="row"><span>Perdu a ce jour</span><b id="lost-sofar" style="color:var(--g)">0.0 kg</b></div>
+    <div class="row"><span>Reste a perdre</span><b id="left-sofar" style="color:var(--o)">11.0 kg</b></div>
+    <div class="progress"><div id="tracker-bar" style="width:0%"></div></div>
+    <p class="muted" style="margin-top:8px;font-size:12px;text-align:center" id="tracker-pct">0% de l'objectif atteint</p>
+  </div>
+
+  <div class="card">
+    <h3>Notes Personnelles</h3>
+    <textarea id="notes" placeholder="Ecris tes ressentis, tes PR, tes frustrations, tes victoires..."></textarea>
+  </div>
+
+  <div class="card">
+    <h3>Donnees</h3>
+    <button class="btn r" id="btn-clear">Tout effacer (logs + notes)</button>
+    <p class="muted" style="margin-top:8px;font-size:12px">Les donnees sont stockees localement dans ton navigateur. Aucune donnee n'est envoyee sur Internet.</p>
+  </div>
+</div>
+
+</div><!-- /panels -->
+</div><!-- /app -->
+
+<script>
+(function(){
+  'use strict';
+
+  // ===== TABS =====
+  function switchTab(n){
+    document.querySelectorAll('.panel').forEach(function(p){
+      p.classList.toggle('active', parseInt(p.dataset.panel) === n);
+    });
+    document.querySelectorAll('.tab').forEach(function(t){
+      t.classList.toggle('active', parseInt(t.dataset.tab) === n);
+    });
+  }
+
+  document.querySelectorAll('.tab').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      switchTab(parseInt(this.dataset.tab));
+    });
+  });
+
+  // ===== PROFIL =====
+  function updateProfil(){
+    var h = 187;
+    var w = parseFloat(document.getElementById('curr-w').value) || 92;
+    var g = parseFloat(document.getElementById('goal-w').value) || 81;
+    var bmi = (w / Math.pow(h/100, 2)).toFixed(1);
+    document.getElementById('disp-w').textContent = w.toFixed(1);
+    document.getElementById('disp-bmi').textContent = bmi;
+    var lost = Math.max(0, 92 - w);
+    var left = Math.max(0, w - g);
+    var total = 92 - g;
+    var pct = total > 0 ? Math.min(100, Math.max(0, (lost/total)*100)) : 0;
+    document.getElementById('prog-bar').style.width = pct + '%';
+    document.getElementById('prog-txt').textContent = 'Perdu : ' + lost.toFixed(1) + ' kg  |  Reste : ' + left.toFixed(1) + ' kg';
+    document.getElementById('lost-sofar').textContent = lost.toFixed(1) + ' kg';
+    document.getElementById('left-sofar').textContent = left.toFixed(1) + ' kg';
+    document.getElementById('tracker-goal').textContent = g.toFixed(1) + ' kg';
+    document.getElementById('tracker-bar').style.width = pct + '%';
+    document.getElementById('tracker-pct').textContent = pct.toFixed(1) + "% de l'objectif atteint";
+    localStorage.setItem('bf_goal', g);
+  }
+
+  document.getElementById('curr-w').addEventListener('change', updateProfil);
+  document.getElementById('goal-w').addEventListener('change', updateProfil);
+
+  // ===== CHECKBOXES =====
+  function resetChecks(prefix){
+    for(var i=1; i<=20; i++){
+      var el = document.getElementById(prefix + '-' + i);
+      if(el){ el.checked = false; localStorage.removeItem(prefix + '-' + i); }
+    }
+  }
+  document.getElementById('reset-j1').addEventListener('click', function(){ resetChecks('j1'); });
+  document.getElementById('reset-j2').addEventListener('click', function(){ resetChecks('j2'); });
+  document.getElementById('reset-j3').addEventListener('click', function(){ resetChecks('j3'); });
+
+  function saveCheck(e){ localStorage.setItem(e.target.id, e.target.checked); }
+  document.querySelectorAll('input[type="checkbox"]').forEach(function(cb){
+    var saved = localStorage.getItem(cb.id);
+    if(saved !== null) cb.checked = (saved === 'true');
+    cb.addEventListener('change', saveCheck);
+  });
+
+  // ===== HIIT TIMER =====
+  var hiitInterval, hiitRunning = false, hiitCycle = 0, hiitPhase = 'warm';
+  var HIIT_CYCLES = 10, WARMUP = 180, SPRINT = 30, REST = 60, COOLDOWN = 120;
+  var hiitTimeLeft = 0;
+
+  function fmt(s){
+    var m = Math.floor(s/60), sec = s % 60;
+    return (m<10?'0':'') + m + ':' + (sec<10?'0':'') + sec;
+  }
+  function updateTimer(){
+    document.getElementById('hiit-timer').textContent = fmt(hiitTimeLeft);
+    var phaseMap = {warm:'ECHAUFFEMENT - Allure legere', sprint:'SPRINT MAXIMAL - Vitesse max !', rest:'RECUPERATION - Allure tres lente', cool:'RETOUR AU CALME - Diminuer progressivement'};
+    var cycleTxt = (hiitPhase === 'sprint' || hiitPhase === 'rest') ? ' - Cycle ' + hiitCycle + '/' + HIIT_CYCLES : '';
+    document.getElementById('hiit-phase').textContent = phaseMap[hiitPhase] + cycleTxt;
+  }
+  function startHIIT(){
+    if(hiitRunning) return;
+    hiitRunning = true;
+    if(hiitTimeLeft <= 0){ hiitPhase = 'warm'; hiitTimeLeft = WARMUP; hiitCycle = 0; }
+    updateTimer();
+    hiitInterval = setInterval(function(){
+      hiitTimeLeft--;
+      if(hiitTimeLeft <= 0){
+        if(hiitPhase === 'warm'){ hiitPhase = 'sprint'; hiitTimeLeft = SPRINT; hiitCycle = 1; }
+        else if(hiitPhase === 'sprint'){ hiitPhase = 'rest'; hiitTimeLeft = REST; }
+        else if(hiitPhase === 'rest'){
+          if(hiitCycle >= HIIT_CYCLES){ hiitPhase = 'cool'; hiitTimeLeft = COOLDOWN; }
+          else{ hiitPhase = 'sprint'; hiitTimeLeft = SPRINT; hiitCycle++; }
+        }
+        else if(hiitPhase === 'cool'){
+          stopHIIT();
+          document.getElementById('hiit-phase').textContent = 'HIIT TERMINE - Bien joue !';
+          return;
+        }
+      }
+      updateTimer();
+    }, 1000);
+  }
+  function stopHIIT(){ hiitRunning = false; clearInterval(hiitInterval); }
+  function resetHIIT(){ stopHIIT(); hiitTimeLeft = 0; hiitCycle = 0; hiitPhase = 'warm'; document.getElementById('hiit-timer').textContent = '00:00'; document.getElementById('hiit-phase').textContent = 'Appuie sur START pour lancer'; }
+
+  document.getElementById('hiit-start').addEventListener('click', startHIIT);
+  document.getElementById('hiit-stop').addEventListener('click', stopHIIT);
+  document.getElementById('hiit-reset').addEventListener('click', resetHIIT);
+
+  // ===== WATER =====
+  var waterGlasses = parseInt(localStorage.getItem('bf_water') || '0');
+  function renderWater(){
+    document.getElementById('water-cnt').textContent = waterGlasses;
+    document.getElementById('water-total').textContent = (waterGlasses * 0.25).toFixed(1) + 'L';
+  }
+  function addWater(){ waterGlasses++; localStorage.setItem('bf_water', waterGlasses); renderWater(); }
+  function resetWater(){ waterGlasses = 0; localStorage.setItem('bf_water', 0); renderWater(); }
+  document.getElementById('btn-water').addEventListener('click', addWater);
+  document.getElementById('btn-water-reset').addEventListener('click', resetWater);
+  renderWater();
+
+  // ===== WEIGHT LOG =====
+  var logs = JSON.parse(localStorage.getItem('bf_logs') || '[]');
+  function addWeightLog(){
+    var d = document.getElementById('log-date').value || new Date().toISOString().split('T')[0];
+    var w = parseFloat(document.getElementById('log-weight').value);
+    if(!w || w < 30 || w > 200){ alert('Entre un poids valide (entre 30 et 200 kg)'); return; }
+    logs.push({date: d, weight: w});
+    logs.sort(function(a,b){ return new Date(a.date) - new Date(b.date); });
+    localStorage.setItem('bf_logs', JSON.stringify(logs));
+    renderLogs();
+    document.getElementById('curr-w').value = w;
+    updateProfil();
+    document.getElementById('log-weight').value = '';
+  }
+  function deleteLog(i){
+    logs.splice(i, 1);
+    localStorage.setItem('bf_logs', JSON.stringify(logs));
+    renderLogs();
+    updateProfil();
+  }
+  function renderLogs(){
+    var container = document.getElementById('log-list');
+    if(!logs.length){ container.innerHTML = "<div class=\"empty-state\">Aucune entree pour l'instant.<br>Commence des aujourd'hui !</div>"; return; }
+    var html = '';
+    for(var i = logs.length - 1; i >= 0; i--){
+      html += '<div class="log-entry"><span>' + logs[i].date + ' - <b>' + logs[i].weight.toFixed(1) + ' kg</b></span><button class="delete-log" data-idx="' + i + '">x</button></div>';
+    }
+    container.innerHTML = html;
+    container.querySelectorAll('.delete-log').forEach(function(btn){
+      btn.addEventListener('click', function(){ deleteLog(parseInt(this.dataset.idx)); });
+    });
+  }
+  document.getElementById('btn-add-log').addEventListener('click', addWeightLog);
+
+  // ===== NOTES =====
+  var notesEl = document.getElementById('notes');
+  notesEl.value = localStorage.getItem('bf_notes') || '';
+  notesEl.addEventListener('input', function(){ localStorage.setItem('bf_notes', notesEl.value); });
+
+  // ===== CLEAR ALL =====
+  function clearAllData(){
+    if(!confirm('Es-tu sur de vouloir tout effacer ? Cette action est irreversible.')) return;
+    localStorage.removeItem('bf_logs');
+    localStorage.removeItem('bf_water');
+    localStorage.removeItem('bf_notes');
+    localStorage.removeItem('bf_goal');
+    var keys = [];
+    for(var k = 0; k < localStorage.length; k++){ keys.push(localStorage.key(k)); }
+    keys.forEach(function(k){ if(k && (k.indexOf('j1-') === 0 || k.indexOf('j2-') === 0 || k.indexOf('j3-') === 0)) localStorage.removeItem(k); });
+    logs = []; waterGlasses = 0; notesEl.value = '';
+    document.getElementById('goal-w').value = 81;
+    document.getElementById('curr-w').value = 92;
+    renderLogs(); renderWater(); updateProfil();
+    document.querySelectorAll('input[type="checkbox"]').forEach(function(cb){ cb.checked = false; });
+  }
+  document.getElementById('btn-clear').addEventListener('click', clearAllData);
+
+  // ===== INIT =====
+  document.getElementById('log-date').value = new Date().toISOString().split('T')[0];
+  var savedGoal = localStorage.getItem('bf_goal');
+  if(savedGoal) document.getElementById('goal-w').value = savedGoal;
+  renderLogs();
+  updateProfil();
+
+  // ===== PWA SERVICE WORKER =====
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', function(){
+      navigator.serviceWorker.register('sw.js').catch(function(err){ console.log('SW registration failed:', err); });
+    });
+  }
+
+})();
+</script>
+</body>
+</html>
